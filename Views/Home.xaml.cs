@@ -64,6 +64,15 @@ public sealed partial class Home : Page, INotifyPropertyChanged
         OtherDevices.Children.Clear();
 
         UserID = _status.Self.UserID.ToString();
+
+        // A tagged device belongs to its tags, not to a user, so "owned" would match nothing.
+        var isTagged = _status.Self.Tags?.Count > 0;
+        OwnedOnly.IsEnabled = !isTagged;
+        if (isTagged)
+        {
+            OwnedOnly.IsChecked = false;
+        }
+        ToolTipService.SetToolTip(OwnedOnlyWrapper, isTagged ? "This device is tagged, so it has no owner." : null);
         UserName = _profile.UserProfile.DisplayName;
         var pfp = _profile.UserProfile.ProfilePicURL;
 

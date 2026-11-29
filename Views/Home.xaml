@@ -45,7 +45,10 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="0,8,0,0" Style="{ThemeResource BaseTextBlockStyle}">Other devices in this tailnet:</TextBlock>
-            <CheckBox Grid.Column="1" Margin="0,3,0,0" VerticalAlignment="Center" FlowDirection="RightToLeft" x:Name="OwnedOnly" Checked="FiltersChanged" Unchecked="FiltersChanged">Show only owned:</CheckBox>
+            <!-- Disabled controls don't show tooltips, so the tooltip lives on a wrapper. -->
+            <Border Grid.Column="1" Background="Transparent" x:Name="OwnedOnlyWrapper">
+                <CheckBox Margin="0,3,0,0" VerticalAlignment="Center" FlowDirection="RightToLeft" x:Name="OwnedOnly" Checked="FiltersChanged" Unchecked="FiltersChanged">Show only owned:</CheckBox>
+            </Border>
             <AutoSuggestBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" x:Name="SearchBox" PlaceholderText="Search devices" QueryIcon="Find" TextChanged="SearchTextChanged" PreviewKeyDown="SearchKeyDown"/>
         </Grid>
 
