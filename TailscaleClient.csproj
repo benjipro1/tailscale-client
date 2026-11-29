@@ -39,14 +39,12 @@
 	<ItemGroup>
 	  <Content Remove="Assets\AccountCard.xaml" />
 	  <Content Remove="Assets\ConfirmDialog.xaml" />
-	  <Content Remove="Assets\DeviceCard.xaml" />
 	  <Content Remove="Assets\FeatureTag.xaml" />
 	  <Content Remove="Assets\FlippedSwitch.xaml" />
 	  <Content Remove="Assets\LoginDialog.xaml" />
 	  <Content Remove="Assets\TailscaleIcon.xaml" />
 	  <Content Remove="Assets\AccountCard.xaml.cs" />
 	  <Content Remove="Assets\ConfirmDialog.xaml.cs" />
-	  <Content Remove="Assets\DeviceCard.xaml.cs" />
 	  <Content Remove="Assets\FeatureTag.xaml.cs" />
 	  <Content Remove="Assets\FlippedSwitch.xaml.cs" />
 	  <Content Remove="Assets\LoginDialog.xaml.cs" />

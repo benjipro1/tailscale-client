@@ -11,12 +11,11 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using TailscaleClient.Core;
 using Windows.Foundation;
-using WinUIEx;
 
 namespace TailscaleClient.Views;
 
-// Pings one peer once per second and charts the latency, like the macOS client's Ping window.
-public sealed partial class PingWindow : WindowEx
+// Pings one device once per second and charts the latency, like the macOS client's Ping window.
+public sealed partial class PingView : UserControl
 {
     private enum PingPath { Direct, Relayed, PeerRelay, Local, Timeout, Error }
 
@@ -29,10 +28,7 @@ public sealed partial class PingWindow : WindowEx
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(3);
 
-    // One window per IP: asking to ping a device again brings its window to the front.
-    private static readonly Dictionary<string, PingWindow> OpenWindows = [];
-
-    private readonly string _ip;
+    private string _ip;
     private readonly List<Sample> _samples = [];
     private CancellationTokenSource _cts;
     private Sample _latest;
@@ -44,57 +40,17 @@ public sealed partial class PingWindow : WindowEx
     private double _max;
     private double _sum;
 
-    public static void Open(string hostname, string ip)
-    {
-        if (OpenWindows.TryGetValue(ip, out var existing))
-        {
-            existing.Activate();
-            return;
-        }
+    public bool IsRunning => _cts != null;
 
-        var window = new PingWindow(hostname, ip);
-        OpenWindows[ip] = window;
-        window.Activate();
-    }
-
-    public static void ApplyThemeToOpenWindows()
-    {
-        foreach (var window in OpenWindows.Values)
-        {
-            AppSettings.Current.ApplyTheme(window);
-        }
-    }
-
-    private PingWindow(string hostname, string ip)
+    public PingView()
     {
         InitializeComponent();
-        _ip = ip;
-
-        Title = $"Ping {hostname}";
-        TitleText.Text = Title;
-        DeviceNameText.Text = hostname;
-        DeviceIPText.Text = ip;
         ChartSubtitle.Text = $"· last {ChartCapacity} pings";
-
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
-        AppSettings.Current.ApplyTheme(this);
-        Root.ActualThemeChanged += (s, e) => UpdateIcon();
-        UpdateIcon();
-        this.CenterOnScreen();
-
-        Start();
-    }
-
-    private void UpdateIcon()
-    {
-        AppWindow.SetIcon(Root.ActualTheme == ElementTheme.Light
-            ? Constants.AppIconLightAbsolutePath
-            : Constants.AppIconDarkAbsolutePath);
+        PauseButton.IsEnabled = false;
 
         // Shapes drawn in code hold the old theme's brushes until they are drawn again.
         // Wait a tick so the probes have picked up the new theme.
-        DispatcherQueue.TryEnqueue(() =>
+        ActualThemeChanged += (s, e) => DispatcherQueue.TryEnqueue(() =>
         {
             if (_latest != null)
             {
@@ -104,34 +60,73 @@ public sealed partial class PingWindow : WindowEx
         });
     }
 
-    private void Window_Closed(object sender, WindowEventArgs args)
+    // Points the view at another address. Pinging the same address again keeps the
+    // session going, so the caller can refresh the device without losing the chart.
+    public void SetTarget(string ip)
     {
-        _cts?.Cancel();
-        OpenWindows.Remove(_ip);
+        if (ip == _ip)
+        {
+            return;
+        }
+
+        Stop();
+        _ip = ip;
+        Reset();
+        PauseButton.IsEnabled = ip != null;
     }
+
+    private void UserControl_Unloaded(object sender, RoutedEventArgs e) => Stop();
 
     #region Pinging
 
-    private void Start()
+    public void Start()
     {
-        _cts = new CancellationTokenSource();
-        _ = RunAsync(_cts.Token);
+        if (_cts != null || _ip == null)
+        {
+            return;
+        }
 
-        PauseIcon.Glyph = "";
-        PauseText.Text = "Pause";
+        _cts = new CancellationTokenSource();
+        _ = RunAsync(_ip, _cts.Token);
+        UpdateButton();
+        if (_latest == null)
+        {
+            PathText.Text = "Waiting for the first reply…";
+            Redraw();
+        }
     }
 
-    private void Stop()
+    public void Stop()
     {
         _cts?.Cancel();
         _cts = null;
+        UpdateButton();
+        if (_latest == null)
+        {
+            PathText.Text = "Not started";
+            Redraw();
+        }
+    }
 
-        PauseIcon.Glyph = "";
-        PauseText.Text = "Resume";
+    private void UpdateButton()
+    {
+        PauseIcon.Glyph = IsRunning ? "" : "";
+        PauseText.Text = IsRunning ? "Pause" : _sent == 0 ? "Start" : "Resume";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PauseButton, PauseText.Text);
+
+        // Only the call to action is accented; while running the button is secondary.
+        if (IsRunning)
+        {
+            PauseButton.ClearValue(StyleProperty);
+        }
+        else
+        {
+            PauseButton.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+        }
     }
 
     // Runs on the UI thread: every await resumes there, so samples can be added directly.
-    private async Task RunAsync(CancellationToken token)
+    private async Task RunAsync(string ip, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
@@ -139,7 +134,7 @@ public sealed partial class PingWindow : WindowEx
             Sample sample;
             try
             {
-                var result = await API.PingAsync(_ip, ReplyTimeout, token);
+                var result = await API.PingAsync(ip, ReplyTimeout, token);
                 sample = ToSample(result);
             }
             catch (OperationCanceledException)
@@ -271,7 +266,9 @@ public sealed partial class PingWindow : WindowEx
         ToolTipService.SetToolTip(LossText, $"{lost} of {_sent} pings got no reply");
     }
 
-    private void ResetClicked(object sender, RoutedEventArgs e)
+    private void ResetClicked(object sender, RoutedEventArgs e) => Reset();
+
+    private void Reset()
     {
         _samples.Clear();
         _latest = null;
@@ -283,11 +280,12 @@ public sealed partial class PingWindow : WindowEx
         LatencyUnitText.Visibility = Visibility.Visible;
         PathIcon.Glyph = "";
         PathIcon.Foreground = PathText.Foreground = SecondaryProbe.Fill;
-        PathText.Text = _cts == null ? "Paused" : "Waiting for the next reply…";
+        PathText.Text = IsRunning ? "Waiting for the next reply…" : "Not started";
         ToolTipService.SetToolTip(PathText, null);
         MinText.Text = AvgText.Text = MaxText.Text = LossText.Text = "—";
         ToolTipService.SetToolTip(LossText, null);
         HideHover();
+        UpdateButton();
         Redraw();
     }
 
@@ -343,6 +341,7 @@ public sealed partial class PingWindow : WindowEx
         HoverCanvas.Children.Clear();
         HoverTip.Visibility = Visibility.Collapsed;
         EmptyText.Visibility = _samples.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = IsRunning ? "Sending pings…" : "Press Start to ping this device once per second.";
 
         var width = ChartArea.ActualWidth;
         var height = ChartArea.ActualHeight;
