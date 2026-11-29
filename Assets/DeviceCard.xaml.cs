@@ -54,6 +54,9 @@ public sealed partial class DeviceCard : UserControl
     public readonly string ProfilePicture = "ms-appx:///Assets/Misc/Guest.png";
     public readonly bool IsOwnedByCurrentUser = true;
 
+    // Short name shown in the Ping window's title.
+    private readonly string PingName = "";
+
     public DeviceCard()
     {
         InitializeComponent();
@@ -66,6 +69,9 @@ public sealed partial class DeviceCard : UserControl
         StatusText = "Disconnected";
         IsOnline = false;
         OSIcon = "ms-appx:///Assets/Platforms/Unknown.png";
+
+        // Nothing to ping or copy on the placeholder card.
+        CardRoot.ContextFlyout = null;
     }
 
     public void Hide() => Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
@@ -89,7 +95,7 @@ public sealed partial class DeviceCard : UserControl
         return false;
     }
 
-    public DeviceCard(Core.Types.PeerInfo device, Dictionary<string, Core.Types.User> user, string currentUserId)
+    public DeviceCard(Core.Types.PeerInfo device, Dictionary<string, Core.Types.User> user, string currentUserId, bool isSelf = false)
     {
         InitializeComponent();
 
@@ -134,6 +140,13 @@ public sealed partial class DeviceCard : UserControl
             TailnetDNS = "Not connected to Tailscale.";
         }
         Hostname = nickname == device.HostName ? nickname : $"{nickname} ({device.HostName})";
+        PingName = nickname;
+
+        // Pinging this device from itself says nothing about the network.
+        PingMenuItem.Visibility = PingSeparator.Visibility = isSelf ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+        PingMenuItem.IsEnabled = device.TailscaleIPs != null;
+        CopyIPv4MenuItem.IsEnabled = CopyIPv6MenuItem.IsEnabled = device.TailscaleIPs != null;
+        CopyFQDNMenuItem.IsEnabled = dnsName != "";
 
         StatusText = device.Online ? "Online" : "Last seen " + device.LastSeen.ToLocalTime().ToString();
         if (device.LastSeen.Year < 2010 && !device.Online)  // Good enough to check if 1970
@@ -236,6 +249,18 @@ public sealed partial class DeviceCard : UserControl
 
         Task.Delay(1500).ContinueWith(
             _ => DispatcherQueue.TryEnqueue(delegate () { flyout.Hide(); }));
+    }
+
+    private void PingClicked(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        Views.PingWindow.Open(PingName, IPv4);
+    }
+
+    private void CopyMenuClicked(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        var dataPackage = new DataPackage();
+        dataPackage.SetText((sender as MenuFlyoutItem).Tag as string);
+        Clipboard.SetContent(dataPackage);
     }
 
     private void HoverStart(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)

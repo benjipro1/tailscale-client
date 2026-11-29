@@ -100,7 +100,7 @@ public sealed partial class Home : Page, INotifyPropertyChanged
 
         AmIConnected = "Connected as";
 
-        MyDevice.Children.Add(new Assets.DeviceCard(_status.Self, _status.User, UserID));
+        MyDevice.Children.Add(new Assets.DeviceCard(_status.Self, _status.User, UserID, isSelf: true));
 
         foreach ((_, var device) in _status?.Peer ?? [])
         {

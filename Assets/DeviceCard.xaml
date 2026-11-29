@@ -9,6 +9,7 @@
     mc:Ignorable="d">
     
     <StackPanel
+        x:Name="CardRoot"
         Margin="0,8,0,0"
         CornerRadius="8"
         Padding="12,8,12,8"
@@ -16,6 +17,23 @@
         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
     >
+        <StackPanel.ContextFlyout>
+            <MenuFlyout x:Name="CardMenu">
+                <MenuFlyoutItem x:Name="PingMenuItem" Text="Ping…" Click="PingClicked">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE9D9;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator x:Name="PingSeparator" />
+                <MenuFlyoutItem x:Name="CopyIPv4MenuItem" Text="Copy IPv4 address" Click="CopyMenuClicked" Tag="{x:Bind IPv4, Mode=OneTime}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE8C8;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="CopyIPv6MenuItem" Text="Copy IPv6 address" Click="CopyMenuClicked" Tag="{x:Bind IPv6, Mode=OneTime}" />
+                <MenuFlyoutItem x:Name="CopyFQDNMenuItem" Text="Copy FQDN" Click="CopyMenuClicked" Tag="{x:Bind TailnetDNS, Mode=OneTime}" />
+            </MenuFlyout>
+        </StackPanel.ContextFlyout>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>

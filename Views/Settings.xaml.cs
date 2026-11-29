@@ -193,5 +193,6 @@ public sealed partial class Settings : Page, INotifyPropertyChanged
         AppSettings.Current.Theme = theme;
         AppSettings.Current.Save();
         AppSettings.Current.ApplyTheme(App.MainWindow);
+        PingWindow.ApplyThemeToOpenWindows();
     }
 }
