@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.UI.Xaml;
 using Velopack;
+using Velopack.Sources;
 
 namespace TailscaleClient;
 
@@ -15,7 +16,7 @@ public partial class App : Application
         VelopackApp.Build().Run();
         InitializeComponent();
 
-        var mgr = new UpdateManager("https://tsc.xirreal.dev");
+        var mgr = new UpdateManager(new GithubSource(Constants.UpdateRepositoryUrl, null, false));
         
         try
         {
