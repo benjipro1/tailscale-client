@@ -3,7 +3,9 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using TailscaleClient.Core;
+using Windows.System;
 
 namespace TailscaleClient.Views;
 
@@ -62,6 +64,15 @@ public sealed partial class Home : Page, INotifyPropertyChanged
         OtherDevices.Children.Clear();
 
         UserID = _status.Self.UserID.ToString();
+
+        // A tagged device belongs to its tags, not to a user, so "owned" would match nothing.
+        var isTagged = _status.Self.Tags?.Count > 0;
+        OwnedOnly.IsEnabled = !isTagged;
+        if (isTagged)
+        {
+            OwnedOnly.IsChecked = false;
+        }
+        ToolTipService.SetToolTip(OwnedOnlyWrapper, isTagged ? "This device is tagged, so it has no owner." : null);
         UserName = _profile.UserProfile.DisplayName;
         var pfp = _profile.UserProfile.ProfilePicURL;
 
@@ -83,6 +94,7 @@ public sealed partial class Home : Page, INotifyPropertyChanged
             };
 
             MyDevice.Children.Add(new Assets.DeviceCard());
+            ApplyFilters();
             return;
         }
 
@@ -94,6 +106,9 @@ public sealed partial class Home : Page, INotifyPropertyChanged
         {
             OtherDevices.Children.Add(new Assets.DeviceCard(device, _status.User, UserID));
         }
+
+        // Cards are recreated on every update, so filters must be reapplied.
+        ApplyFilters();
     }
 
     public Home()
@@ -108,22 +123,28 @@ public sealed partial class Home : Page, INotifyPropertyChanged
             }
             else if (e.Kind == Messaging.MessageKind.ProfileSwitch)
             {
-                DispatcherQueue.TryEnqueue(() => { UpdateUI(); });
+                // A different tailnet makes the previous search meaningless.
+                DispatcherQueue.TryEnqueue(() => { SearchBox.Text = ""; UpdateUI(); });
             }
         };
 
         UpdateUI();
     }
 
-    private void FilterDevices(bool show)
+    private void ApplyFilters()
     {
+        var query = SearchBox.Text.Trim();
+        var ownedOnly = OwnedOnly.IsChecked == true;
+        var anyVisible = false;
+
         foreach (var child in OtherDevices.Children)
         {
-            if (child is Assets.DeviceCard device && device.OwnedBy != UserID)
+            if (child is Assets.DeviceCard device)
             {
-                if (show)
+                if ((!ownedOnly || device.OwnedBy == UserID) && device.Matches(query))
                 {
                     device.Show();
+                    anyVisible = true;
                 }
                 else
                 {
@@ -131,8 +152,20 @@ public sealed partial class Home : Page, INotifyPropertyChanged
                 }
             }
         }
+
+        var noResults = query != "" && OtherDevices.Children.Count > 0 && !anyVisible;
+        NoResults.Visibility = noResults ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void Hide(object s, RoutedEventArgs e) => FilterDevices(false);
-    private void Show(object s, RoutedEventArgs e) => FilterDevices(true);
+    private void FiltersChanged(object s, RoutedEventArgs e) => ApplyFilters();
+    private void SearchTextChanged(AutoSuggestBox s, AutoSuggestBoxTextChangedEventArgs e) => ApplyFilters();
+
+    private void SearchKeyDown(object s, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape && SearchBox.Text != "")
+        {
+            SearchBox.Text = "";
+            e.Handled = true;
+        }
+    }
 }
