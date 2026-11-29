@@ -54,6 +54,7 @@ public sealed partial class DeviceCard : UserControl
     private readonly string OSIcon = "ms-appx:///Assets/Platforms/Unknown.png";
     private readonly SolidColorBrush StatusColor = GetStatusColor(true);
     private readonly SolidColorBrush StatusTextColor = GetStatusTextColor(true);
+    private readonly string[] SearchFields = [];
 
     public readonly string OwnedBy = "-1";
     public readonly string OwnedByString = "Owned by Unknown";
@@ -77,6 +78,24 @@ public sealed partial class DeviceCard : UserControl
 
     public void Hide() => Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
     public void Show() => Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+
+    public bool Matches(string query)
+    {
+        if (string.IsNullOrEmpty(query))
+        {
+            return true;
+        }
+
+        foreach (var field in SearchFields)
+        {
+            if (field.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public DeviceCard(Core.Types.PeerInfo device, Dictionary<string, Core.Types.User> user, string currentUserId)
     {
@@ -142,6 +161,22 @@ public sealed partial class DeviceCard : UserControl
             _ => "Unknown",
         };
         OSIcon = "ms-appx:///Assets/Platforms/" + deviceType + ".png";
+
+        // Only real values are searchable, never placeholders like "Unavailable".
+        var searchFields = new List<string> { Hostname };
+        if (dnsName != "")
+        {
+            searchFields.Add(TailnetDNS);
+        }
+        if (device.TailscaleIPs != null)
+        {
+            searchFields.AddRange(device.TailscaleIPs);
+        }
+        if (!string.IsNullOrEmpty(device.OS))
+        {
+            searchFields.Add(device.OS);
+        }
+        SearchFields = [.. searchFields];
 
         if (device.KeyExpiry == DateTime.MinValue)
         {

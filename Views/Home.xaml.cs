@@ -3,7 +3,9 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using TailscaleClient.Core;
+using Windows.System;
 
 namespace TailscaleClient.Views;
 
@@ -112,7 +114,8 @@ public sealed partial class Home : Page, INotifyPropertyChanged
             }
             else if (e.Kind == Messaging.MessageKind.ProfileSwitch)
             {
-                DispatcherQueue.TryEnqueue(() => { UpdateUI(); });
+                // A different tailnet makes the previous search meaningless.
+                DispatcherQueue.TryEnqueue(() => { SearchBox.Text = ""; UpdateUI(); });
             }
         };
 
@@ -121,15 +124,18 @@ public sealed partial class Home : Page, INotifyPropertyChanged
 
     private void ApplyFilters()
     {
+        var query = SearchBox.Text.Trim();
         var ownedOnly = OwnedOnly.IsChecked == true;
+        var anyVisible = false;
 
         foreach (var child in OtherDevices.Children)
         {
             if (child is Assets.DeviceCard device)
             {
-                if (!ownedOnly || device.OwnedBy == UserID)
+                if ((!ownedOnly || device.OwnedBy == UserID) && device.Matches(query))
                 {
                     device.Show();
+                    anyVisible = true;
                 }
                 else
                 {
@@ -137,7 +143,20 @@ public sealed partial class Home : Page, INotifyPropertyChanged
                 }
             }
         }
+
+        var noResults = query != "" && OtherDevices.Children.Count > 0 && !anyVisible;
+        NoResults.Visibility = noResults ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void FiltersChanged(object s, RoutedEventArgs e) => ApplyFilters();
+    private void SearchTextChanged(AutoSuggestBox s, AutoSuggestBoxTextChangedEventArgs e) => ApplyFilters();
+
+    private void SearchKeyDown(object s, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape && SearchBox.Text != "")
+        {
+            SearchBox.Text = "";
+            e.Handled = true;
+        }
+    }
 }
