@@ -41,7 +41,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="0,8,0,0" Style="{ThemeResource BaseTextBlockStyle}">Other devices in this tailnet:</TextBlock>
-            <CheckBox Grid.Column="1" Margin="0,3,0,0" VerticalAlignment="Center" FlowDirection="RightToLeft" Checked="Hide" Unchecked="Show">Show only owned:</CheckBox>
+            <CheckBox Grid.Column="1" Margin="0,3,0,0" VerticalAlignment="Center" FlowDirection="RightToLeft" x:Name="OwnedOnly" Checked="FiltersChanged" Unchecked="FiltersChanged">Show only owned:</CheckBox>
         </Grid>
 
         <ScrollViewer Grid.Row="3" Margin="0,0,-12,0">

@@ -83,6 +83,7 @@ public sealed partial class Home : Page, INotifyPropertyChanged
             };
 
             MyDevice.Children.Add(new Assets.DeviceCard());
+            ApplyFilters();
             return;
         }
 
@@ -94,6 +95,9 @@ public sealed partial class Home : Page, INotifyPropertyChanged
         {
             OtherDevices.Children.Add(new Assets.DeviceCard(device, _status.User, UserID));
         }
+
+        // Cards are recreated on every update, so filters must be reapplied.
+        ApplyFilters();
     }
 
     public Home()
@@ -115,13 +119,15 @@ public sealed partial class Home : Page, INotifyPropertyChanged
         UpdateUI();
     }
 
-    private void FilterDevices(bool show)
+    private void ApplyFilters()
     {
+        var ownedOnly = OwnedOnly.IsChecked == true;
+
         foreach (var child in OtherDevices.Children)
         {
-            if (child is Assets.DeviceCard device && device.OwnedBy != UserID)
+            if (child is Assets.DeviceCard device)
             {
-                if (show)
+                if (!ownedOnly || device.OwnedBy == UserID)
                 {
                     device.Show();
                 }
@@ -133,6 +139,5 @@ public sealed partial class Home : Page, INotifyPropertyChanged
         }
     }
 
-    private void Hide(object s, RoutedEventArgs e) => FilterDevices(false);
-    private void Show(object s, RoutedEventArgs e) => FilterDevices(true);
+    private void FiltersChanged(object s, RoutedEventArgs e) => ApplyFilters();
 }
