@@ -11,16 +11,6 @@ namespace TailscaleClient.Assets;
 
 public sealed partial class DeviceCard : UserControl
 {
-    private static SolidColorBrush GetStatusColor(bool state)
-    {
-        return Core.Utils.colors[state ? "StatusSuccess" : "StatusFail"];
-    }
-
-    private static SolidColorBrush GetStatusTextColor(bool state)
-    {
-        return Core.Utils.colors[state ? "TextSuccess" : "TextFail"];
-    }
-
     private static string FormatDaysUntilExpiry(int daysUntilExpiry)
     {
         var daysText = daysUntilExpiry switch
@@ -52,8 +42,11 @@ public sealed partial class DeviceCard : UserControl
     private readonly string TailnetDNS = "";
     private readonly string StatusText = "Online";
     private readonly string OSIcon = "ms-appx:///Assets/Platforms/Unknown.png";
-    private readonly SolidColorBrush StatusColor = GetStatusColor(true);
-    private readonly SolidColorBrush StatusTextColor = GetStatusTextColor(true);
+    // Status colors come from ThemeResource in XAML so they follow theme changes;
+    // brushes looked up in code would keep the theme the app started with.
+    private readonly bool IsOnline = true;
+    private bool IsOffline => !IsOnline;
+    private double StatusTextOpacity => IsOnline ? 1 : 0.7;
     private readonly string[] SearchFields = [];
 
     public readonly string OwnedBy = "-1";
@@ -71,8 +64,7 @@ public sealed partial class DeviceCard : UserControl
         Hostname = "Disconnected from this Tailnet";
 
         StatusText = "Disconnected";
-        StatusColor = GetStatusColor(false);
-        StatusTextColor = GetStatusTextColor(false);
+        IsOnline = false;
         OSIcon = "ms-appx:///Assets/Platforms/Unknown.png";
     }
 
@@ -148,8 +140,7 @@ public sealed partial class DeviceCard : UserControl
         {
             StatusText = "Action required";
         }
-        StatusColor = GetStatusColor(device.Online);
-        StatusTextColor = GetStatusTextColor(device.Online);
+        IsOnline = device.Online;
 
         var deviceType = device.OS switch
         {

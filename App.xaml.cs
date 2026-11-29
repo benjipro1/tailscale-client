@@ -44,6 +44,7 @@ public partial class App : Application
             Content = initSuccess ? new Views.AppSkeleton() : new Views.Error()
         };
 
+        Core.AppSettings.Current.ApplyTheme(MainWindow);
         MainWindow.Activate();
     }
 

@@ -8,9 +8,7 @@ public sealed partial class FeatureTag : UserControl
 {
     private string TagText = "";
     private string ToolTipText = "";
-    private static readonly SolidColorBrush DefaultColor = Application.Current.Resources["CardBackgroundFillColorDefaultBrush"] as SolidColorBrush;
-    private SolidColorBrush BackgroundColor = DefaultColor;
-    private SolidColorBrush ForegroundColor = Application.Current.Resources["TextFillColorPrimaryBrush"] as SolidColorBrush;
+    private readonly Windows.UI.Color Tint;
 
     public FeatureTag(string text, string tooltip)
     {
@@ -19,25 +17,20 @@ public sealed partial class FeatureTag : UserControl
         ToolTipText = tooltip;
     }
 
-    private static Windows.UI.Color Multiply(Windows.UI.Color color, Windows.UI.Color background)
+    public FeatureTag(string text, string tooltip, Windows.UI.Color background) : this(text, tooltip)
     {
-        var influence = background.A / 255f;
-        var baseMultiplier = 1 - influence;
+        Tint = background;
 
-        var r = (byte)(color.R * baseMultiplier + background.R * influence);
-        var g = (byte)(color.G * baseMultiplier + background.G * influence);
-        var b = (byte)(color.B * baseMultiplier + background.B * influence);
-
-        return Windows.UI.Color.FromArgb(color.A, r, g, b);
+        // Brushes looked up in code don't follow theme changes, so recompute the tint.
+        Loaded += (s, e) => UpdateTint();
+        ActualThemeChanged += (s, e) => UpdateTint();
     }
 
-    public FeatureTag(string text, string tooltip, Windows.UI.Color background)
+    private void UpdateTint()
     {
-        InitializeComponent();
-        TagText = text;
-        ToolTipText = tooltip;
-
-        BackgroundColor = new SolidColorBrush(Multiply(DefaultColor.Color, background));
+        // Same alpha as CardBackgroundFillColorDefaultBrush in each theme.
+        var alpha = ActualTheme == ElementTheme.Light ? (byte)0xB3 : (byte)0x0D;
+        TagPanel.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(alpha, Tint.R, Tint.G, Tint.B));
     }
 }
 

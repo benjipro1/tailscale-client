@@ -109,6 +109,9 @@ public sealed partial class Settings : Page, INotifyPropertyChanged
     {
         InitializeComponent();
 
+        ThemeList.SelectedItem = ThemeList.Items.Cast<ComboBoxItem>()
+            .First(x => x.Tag as string == AppSettings.Current.Theme.ToString());
+
         Messaging.Instance.MessageReceived += (sender, e) =>
         {
             if (e.Kind == Messaging.MessageKind.IPNBusUpdate && e.Key == "Prefs")
@@ -170,5 +173,20 @@ public sealed partial class Settings : Page, INotifyPropertyChanged
 
         _prefs.ExitNodeID = selection!.Tag as string;
         API.UpdatePrefs(_prefs);
+    }
+
+    private void ThemeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var selection = (sender as ComboBox).SelectedItem as ComboBoxItem;
+        var theme = System.Enum.Parse<ElementTheme>(selection.Tag as string);
+
+        if (theme == AppSettings.Current.Theme)
+        {
+            return;
+        }
+
+        AppSettings.Current.Theme = theme;
+        AppSettings.Current.Save();
+        AppSettings.Current.ApplyTheme(App.MainWindow);
     }
 }
