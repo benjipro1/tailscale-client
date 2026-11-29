@@ -67,8 +67,6 @@ public sealed partial class Settings : Page, INotifyPropertyChanged
 
             ExitNodeList.Items.Add(item);
         }
-
-        CurrentNode = ExitNodeList.Items.Cast<ComboBoxItem>().ToList().FindIndex(x => x.Tag as string == ExitNode);
     }
 
     public void UpdateUI()
@@ -97,12 +95,19 @@ public sealed partial class Settings : Page, INotifyPropertyChanged
         peers.Sort((x, y) => x.ID == suggestedNode.ID ? -1 : y.ID == suggestedNode.ID ? 1 : 0);
 
         var peerIds = peers.Select(x => x.ID).ToList();
-        if(!peerIds.All(x => _peerIds.Contains(x)) || (suggestedNode.ID != "UNAVAILABLE" && suggestedNode.ID != _recommendedNode))
+        var peersChanged = peerIds.Count != _peerIds.Count || !peerIds.All(x => _peerIds.Contains(x));
+
+        // The list starts empty, so build it at least once, even when no peer offers an exit node.
+        if (ExitNodeList.Items.Count == 0 || peersChanged || (suggestedNode.ID != "UNAVAILABLE" && suggestedNode.ID != _recommendedNode))
         {
             _peerIds = peerIds;
             _recommendedNode = suggestedNode.ID;
             UpdateExitNodeList(suggestedNode, peers);
         }
+
+        // SelectedIndex is bound OneTime, so keep the selection in sync with prefs explicitly.
+        CurrentNode = ExitNodeList.Items.Cast<ComboBoxItem>().ToList().FindIndex(x => x.Tag as string == (ExitNode ?? ""));
+        ExitNodeList.SelectedIndex = CurrentNode;
     }
 
     public Settings()
@@ -166,7 +171,7 @@ public sealed partial class Settings : Page, INotifyPropertyChanged
     {
         var selection = (sender as ComboBox).SelectedItem as ComboBoxItem;
 
-        if (selection == null || (selection?.Tag as string) == ExitNode)
+        if (selection == null || (selection?.Tag as string) == (ExitNode ?? ""))
         {
             return;
         }
