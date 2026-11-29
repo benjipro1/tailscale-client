@@ -133,6 +133,23 @@ public class Types
         }
     }
 
+    // ipnstate.PingResult, returned by /localapi/v0/ping.
+    public class PingResult
+    {
+        public string IP { get; set; }
+        public string NodeIP { get; set; }
+        public string NodeName { get; set; }
+        public string Err { get; set; }
+        public double LatencySeconds { get; set; }
+        // ip:port when the reply came over a direct UDP path.
+        public string Endpoint { get; set; }
+        // Set when the reply came through a peer relay.
+        public string PeerRelay { get; set; }
+        public int DERPRegionID { get; set; }
+        public string DERPRegionCode { get; set; }
+        public bool IsLocalIP { get; set; }
+    }
+
     public class SuggestedExitNode
     {
         public string ID

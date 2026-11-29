@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Security.Principal;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace TailscaleClient.Core;
@@ -14,6 +15,7 @@ namespace TailscaleClient.Core;
 internal static class API
 {
     private static HttpClient _client = null;
+    private static HttpClient _pingClient = null;
 
     private static readonly string TailscaleSocket = @"ProtectedPrefix\Administrators\Tailscale\tailscaled";
 
@@ -41,6 +43,16 @@ internal static class API
 
                   return pipeClientStream;
               },
+        };
+
+        // A ping waits for the reply, so it needs its own client without the 2s timeout;
+        // each call bounds itself with a cancellation token instead.
+        _pingClient = new HttpClient(httpHandler, disposeHandler: false)
+        {
+            BaseAddress = new Uri("http://local-tailscaled.sock"),
+            DefaultRequestHeaders = { { "User-Agent", "Go-http-client/1.1" },
+                                { "Tailscale-Cap", "113" } },
+            Timeout = Timeout.InfiniteTimeSpan
         };
 
         _client = new HttpClient(httpHandler)
@@ -111,7 +123,40 @@ internal static class API
 
     public static void Dispose()
     {
+        _pingClient?.Dispose();
         _client.Dispose();
+    }
+
+    // Sends one disco ping (the `tailscale ping` default) through tailscaled.
+    // Returns null if no reply arrived before `timeout`.
+    public static async Task<Types.PingResult> PingAsync(string ip, TimeSpan timeout, CancellationToken token)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        cts.CancelAfter(timeout);
+
+        var request = new HttpRequestMessage(HttpMethod.Post,
+            $"/localapi/v0/ping?ip={Uri.EscapeDataString(ip)}&type=disco");
+        try
+        {
+            using var response = await _pingClient.SendAsync(request, cts.Token);
+            var body = await response.Content.ReadAsStringAsync(cts.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                // localapi errors usually come back as {"error": "..."}.
+                string error = null;
+                try
+                {
+                    error = JsonSerializer.Deserialize<Dictionary<string, string>>(body)?.GetValueOrDefault("error");
+                }
+                catch (JsonException) { }
+                return new Types.PingResult { IP = ip, Err = error ?? body.Trim() };
+            }
+            return JsonSerializer.Deserialize<Types.PingResult>(body);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     private static T Execute<T>(HttpRequestMessage webRequest)

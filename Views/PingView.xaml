@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TailscaleClient.Views.PingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Unloaded="UserControl_Unloaded"
+    mc:Ignorable="d">
+
+    <Grid x:Name="Root" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Brushes for the shapes drawn in code. Reading them from elements bound with
+             ThemeResource gives the colors of this control's theme, not the system's. -->
+        <Grid Visibility="Collapsed">
+            <Rectangle x:Name="AccentProbe" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Rectangle x:Name="CriticalProbe" Fill="{ThemeResource SystemFillColorCriticalBrush}" />
+            <Rectangle x:Name="GridProbe" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Rectangle x:Name="SecondaryProbe" Fill="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Rectangle x:Name="LabelProbe" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+            <Rectangle x:Name="SurfaceProbe" Fill="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />
+        </Grid>
+
+        <!-- Latest reply and controls -->
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock x:Name="LatencyText" Text="—" FontSize="40" FontWeight="SemiBold" />
+                    <TextBlock x:Name="LatencyUnitText" Text="ms" FontSize="20" VerticalAlignment="Bottom" Margin="0,0,0,8" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="PathIcon" FontSize="12" Glyph="&#xE71B;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="PathText" Text="Not started" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <Button x:Name="PauseButton" Click="PauseClicked" MinWidth="96">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon x:Name="PauseIcon" FontSize="14" Glyph="&#xE768;" />
+                        <TextBlock x:Name="PauseText" Text="Start" />
+                    </StackPanel>
+                </Button>
+                <Button Click="ResetClicked" ToolTipService.ToolTip="Clear the chart and statistics" AutomationProperties.Name="Reset">
+                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Chart -->
+        <Grid Grid.Row="1"
+              CornerRadius="8"
+              Padding="12,10,12,12"
+              BorderThickness="1"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+              Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+              RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}">
+                <Run Text="Latency" />
+                <Run x:Name="ChartSubtitle" Text="· last 60 pings" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontWeight="Normal" />
+            </TextBlock>
+
+            <Grid Grid.Row="1" x:Name="ChartArea" Background="Transparent" Height="220"
+                  SizeChanged="ChartArea_SizeChanged" PointerMoved="ChartArea_PointerMoved" PointerExited="ChartArea_PointerExited">
+                <Canvas x:Name="ChartCanvas" />
+                <Canvas x:Name="HoverCanvas" IsHitTestVisible="False" />
+                <Border x:Name="HoverTip" Visibility="Collapsed" IsHitTestVisible="False"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Padding="8,4,8,6" CornerRadius="4" BorderThickness="1"
+                        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                        Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}">
+                    <StackPanel>
+                        <TextBlock x:Name="HoverValue" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Name="HoverDetail" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="EmptyText" Text="Press Start to ping this device once per second." HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="WrapWholeWords" TextAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </Grid>
+
+            <!-- The path is told apart by line style, so it doesn't rely on color. -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Line X1="0" Y1="0" X2="16" Y2="0" VerticalAlignment="Center" StrokeThickness="2" Stroke="{ThemeResource AccentFillColorDefaultBrush}" />
+                    <TextBlock Text="Direct" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Line X1="0" Y1="0" X2="16" Y2="0" VerticalAlignment="Center" StrokeThickness="2" StrokeDashArray="2,1.5" Stroke="{ThemeResource AccentFillColorDefaultBrush}" />
+                    <TextBlock Text="Relayed" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Fill="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock Text="No reply" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- Session statistics -->
+        <Grid Grid.Row="2" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.Resources>
+                <Style x:Key="StatCard" TargetType="StackPanel">
+                    <Setter Property="CornerRadius" Value="8" />
+                    <Setter Property="Padding" Value="12,8,12,10" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                    <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                </Style>
+            </Grid.Resources>
+            <StackPanel Grid.Column="0" Style="{StaticResource StatCard}">
+                <TextBlock Text="Min" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="MinText" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Style="{StaticResource StatCard}">
+                <TextBlock Text="Average" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="AvgText" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Style="{StaticResource StatCard}">
+                <TextBlock Text="Max" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="MaxText" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="3" Style="{StaticResource StatCard}">
+                <TextBlock Text="Lost" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="LossText" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>
