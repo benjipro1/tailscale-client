@@ -25,7 +25,7 @@
                 <TextBlock Grid.Column="0" Text="Exit node" VerticalAlignment="Center"/>
                 <ComboBox x:Name="ExitNodeList" Grid.Column="1" MinWidth="120" Margin="0,8,0,8" SelectedIndex="{x:Bind CurrentNode}" SelectionChanged="ExitNodeChanged"/>
             </Grid>
-            <TextBlock Foreground="{StaticResource TextFillColorSecondary}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="Exit nodes allow you to route all traffic through a specific device on your Tailnet, allowing you, for example, to bypass certain network restrictions such as a university blocking certain ports."/>
+            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="Exit nodes allow you to route all traffic through a specific device on your Tailnet, allowing you, for example, to bypass certain network restrictions such as a university blocking certain ports."/>
             <HyperlinkButton HorizontalAlignment="Right" Margin="0,8,0,4" FontSize="12" Content="Learn more" NavigateUri="https://tailscale.com/kb/1103/exit-nodes"/>
         </StackPanel>
         <StackPanel
@@ -44,7 +44,7 @@
                 <TextBlock Grid.Column="0" Text="Allow incoming connections" VerticalAlignment="Center"/>
                 <local:FlippedSwitch Grid.Column="1" IsOn="{x:Bind IncomingTrafficEnabled, Mode=TwoWay}" Toggled="UpdatePrefsShields" />
             </Grid>
-            <TextBlock Margin="0,0,0,4" Foreground="{StaticResource TextFillColorSecondary}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="When disabled, your device will still be visible and allowed to send traffic, but won't accept any connections over Tailscale, including pings."/>
+            <TextBlock Margin="0,0,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="When disabled, your device will still be visible and allowed to send traffic, but won't accept any connections over Tailscale, including pings."/>
         </StackPanel>
         <StackPanel
             Margin="0,8,0,0"
@@ -62,7 +62,7 @@
                 <TextBlock Grid.Column="0" Text="Use Tailscale DNS configuration" VerticalAlignment="Center"/>
                 <local:FlippedSwitch Grid.Column="1" IsOn="{x:Bind TailscaleDnsEnabled, Mode=TwoWay}" Toggled="UpdatePrefsDns"/>
             </Grid>
-            <TextBlock Margin="0,0,0,4" Foreground="{StaticResource TextFillColorSecondary}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="If an Admin has configured DNS settings for your tailnet, including MagicDNS or split DNS, then DNS queries for devices in your Tailscale network will respect those settings."/>
+            <TextBlock Margin="0,0,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="If an Admin has configured DNS settings for your tailnet, including MagicDNS or split DNS, then DNS queries for devices in your Tailscale network will respect those settings."/>
         </StackPanel>
         <StackPanel
             Margin="0,8,0,0"
@@ -80,7 +80,7 @@
                 <TextBlock Grid.Column="0" Text="Accept advertised subnet routes" VerticalAlignment="Center"/>
                 <local:FlippedSwitch Grid.Column="1" IsOn="{x:Bind SubnetRoutesEnabled, Mode=TwoWay}" Toggled="UpdatePrefsRoutes"/>
             </Grid>
-            <TextBlock Margin="0,0,0,4" Foreground="{StaticResource TextFillColorSecondary}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="If an Admin has created subnet routes for your tailnet, then Tailscale will route your device's traffic for the advertised subnets to the appropriate subnet router."/>
+            <TextBlock Margin="0,0,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="If an Admin has created subnet routes for your tailnet, then Tailscale will route your device's traffic for the advertised subnets to the appropriate subnet router."/>
         </StackPanel>
 
         <Expander HorizontalAlignment="Stretch" CornerRadius="8" Margin="0,8,0,0" Padding="24,4,12,8" Header="Advanced settings">
@@ -93,9 +93,31 @@
                     <TextBlock Grid.Column="0" Text="Advertise exit node" VerticalAlignment="Center"/>
                     <local:FlippedSwitch Grid.Column="1" IsOn="{x:Bind SubnetRoutesEnabled, Mode=TwoWay}" Toggled="UpdatePrefsRoutes"/>
                 </Grid>
-                <TextBlock Margin="0,0,0,4" Foreground="{StaticResource TextFillColorSecondary}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="Allows other devices to route all their public internet traffic through this node."/>
+                <TextBlock Margin="0,0,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="Allows other devices to route all their public internet traffic through this node."/>
             </StackPanel>
         </Expander>
-        <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" Foreground="{StaticResource TextFillColorDisabled}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind VersionText, Mode=OneTime}"/>
+        <StackPanel
+            Margin="0,8,0,0"
+            CornerRadius="8"
+            Padding="12,4,12,8"
+            BorderThickness="1"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        >
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"></ColumnDefinition>
+                    <ColumnDefinition Width="Auto"></ColumnDefinition>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="App theme" VerticalAlignment="Center"/>
+                <ComboBox x:Name="ThemeList" Grid.Column="1" MinWidth="120" Margin="0,8,0,8" SelectionChanged="ThemeChanged">
+                    <ComboBoxItem Content="Light" Tag="Light"/>
+                    <ComboBoxItem Content="Dark" Tag="Dark"/>
+                    <ComboBoxItem Content="Use system setting" Tag="Default"/>
+                </ComboBox>
+            </Grid>
+            <TextBlock Margin="0,0,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="WrapWholeWords" Text="Choose whether this app uses a light or dark theme, or follows your Windows setting."/>
+        </StackPanel>
+        <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorDisabledBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind VersionText, Mode=OneTime}"/>
     </StackPanel>
 </Page>

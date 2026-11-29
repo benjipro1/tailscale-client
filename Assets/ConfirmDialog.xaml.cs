@@ -30,6 +30,8 @@ public sealed partial class ConfirmDialog : Page
 
     public void Show()
     {
+        // Dialogs don't inherit the window content's theme.
+        _dialog.RequestedTheme = (_dialog.XamlRoot.Content as FrameworkElement).ActualTheme;
         _ = _dialog.ShowAsync();
 
         _dialog.PrimaryButtonClick += (sender, e) =>
